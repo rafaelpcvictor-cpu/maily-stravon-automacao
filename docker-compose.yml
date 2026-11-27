@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  bot:
+    build: .
+    container_name: maily-stravon-bot
+    environment:
+      MAILY_API_KEY: ${MAILY_API_KEY}
+      MAILY_API_URL: ${MAILY_API_URL}
+      STRAVON_API_KEY: ${STRAVON_API_KEY}
+      STRAVON_API_URL: ${STRAVON_API_URL}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      SCHEDULE_INTERVAL_MINUTES: ${SCHEDULE_INTERVAL_MINUTES:-5}
+      DATABASE_URL: postgresql://maily:maily123@db:5432/maily_stravon
+    depends_on:
+      - db
+    restart: unless-stopped
+    volumes:
+      - ./logs:/app/logs
+    networks:
+      - maily-network
+
+  db:
+    image: postgres:15-alpine
+    container_name: maily-stravon-db
+    environment:
+      POSTGRES_USER: maily
+      POSTGRES_PASSWORD: maily123
+      POSTGRES_DB: maily_stravon
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    networks:
+      - maily-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U maily"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
+
+networks:
+  maily-network:
+    driver: bridge
