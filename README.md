@@ -1,146 +1,144 @@
 # 🚀 Automação Maily → Stravon
 
-Automatiza a criação de alterações de pedidos do Maily para o Stravon.
+Automação diária que busca tickets "alteração de pedido" no Maily e cria alterações no Stravon para autorização.
 
-**Redução de tempo:** 10-15 min → <1 min (93% de redução)
-
----
-
-## 📋 Documentação
-
-- **[BRIEFING_DESENVOLVIMENTO.md](docs/BRIEFING_DESENVOLVIMENTO.md)** ← COMECE AQUI
-  - Objetivo, fluxo, dados a extrair
-  - APIs (Maily e Stravon)
-  - Código exemplo em Python
-  - Checklist de entrega
-
-- **[Documento_Tecnico_Automacao.md](docs/Documento_Tecnico_Automacao.md)**
-  - Especificação completa
-  - Padrões regex detalhados
-  - Arquitetura e deployment
-  - Testes e logging
-
-- **[DEMO_INTERATIVA.md](docs/DEMO_INTERATIVA.md)**
-  - Link para demonstração visual
-  - Como testar funcionamento
+**Fluxo:** Todo dia às 08:00 → Busca tickets Maily → Extrai dados → Valida → Cria no Stravon (pendente)
 
 ---
 
-## 🏗️ Estrutura do Projeto
+## 📋 Instruções Rápidas
 
-```
-maily-stravon-automacao/
-├── docs/
-│   ├── BRIEFING_DESENVOLVIMENTO.md
-│   ├── Documento_Tecnico_Automacao.md
-│   └── DEMO_INTERATIVA.md
-├── src/
-│   ├── __init__.py
-│   ├── main.py                 # Orquestrador principal
-│   ├── maily_client.py         # Integração Maily API
-│   ├── stravon_client.py       # Integração Stravon API
-│   ├── data_extractor.py       # Parser de emails
-│   ├── validators.py           # Validação de dados
-│   └── logger.py               # Logging
-├── tests/
-│   ├── __init__.py
-│   ├── test_extractor.py
-│   ├── test_validators.py
-│   └── test_integration.py
-├── config/
-│   ├── __init__.py
-│   └── settings.py             # Configurações
-├── .env.example                # Template variáveis ambiente
-├── .gitignore                  # Arquivo Git
-├── requirements.txt            # Dependências Python
-├── Dockerfile                  # Dockerfile para container
-├── docker-compose.yml          # Docker Compose
-└── README.md                   # Este arquivo
-```
-
----
-
-## 🚀 Quick Start
-
-### 1. Clone o repositório
-```bash
-git clone https://github.com/seu-usuario/maily-stravon-automacao.git
-cd maily-stravon-automacao
-```
-
-### 2. Configure o ambiente
-```bash
-# Copie o template de variáveis
-cp .env.example .env
-
-# Edite .env com suas credenciais
-# MAILY_API_KEY=sua_chave_aqui
-# STRAVON_API_KEY=sua_chave_aqui
-```
-
-### 3. Instale dependências
+### 1️⃣ Instalar dependências
 ```bash
 pip install -r requirements.txt
 ```
 
-### 4. Execute o bot
+### 2️⃣ Configurar credenciais (.env)
+```bash
+# Edite o arquivo .env:
+MAILY_API_KEY=sua_chave_maily
+STRAVON_API_KEY=sua_chave_stravon
+SCHEDULE_HOUR=8        # Hora de execução (08:00)
+TIMEZONE=America/Sao_Paulo
+```
+
+### 3️⃣ Testar o parser
+```bash
+python tests/test_extractor.py
+```
+
+### 4️⃣ Executar a automação
 ```bash
 python src/main.py
 ```
 
 ---
 
-## 📚 Começar a Implementar
+## 🔄 Como Funciona
 
-**Leia primeiro:** [BRIEFING_DESENVOLVIMENTO.md](docs/BRIEFING_DESENVOLVIMENTO.md)
-
-Ele contém:
-- O que fazer passo a passo
-- APIs esperadas (Maily e Stravon)
-- Código exemplo
-- Checklist de entrega
+```
+08:00 (todo dia)
+    ↓
+Busca tickets "abertos" com "alteração" no Maily
+    ↓
+Para cada ticket:
+  1. Extrai dados (pedido_id, item, quantidade, preço, cliente)
+  2. Valida se todos os campos obrigatórios estão presentes
+  3. Verifica se pedido existe no Stravon
+  4. Cria alteração no Stravon com status "pendente"
+  5. Marca ticket como processado no Maily
+    ↓
+Logs detalhados de cada ação
+    ↓
+Aguarda próxima execução (08:00 do dia seguinte)
+```
 
 ---
 
-## 🛠️ Stack Recomendado
+## 📂 Estrutura
 
-- **Python:** 3.9+
-- **Framework:** FastAPI + APScheduler
-- **Deployment:** Docker ou servidor próprio
-- **Banco:** PostgreSQL (opcional, para logs)
+```
+maily-stravon/
+├── src/
+│   ├── main.py              # Scheduler + orquestrador
+│   ├── maily_client.py      # API do Maily
+│   ├── stravon_client.py    # API do Stravon
+│   ├── data_extractor.py    # Parser de tickets
+│   ├── validators.py        # Validação de dados
+│   └── logger.py            # Logging
+├── config/
+│   └── settings.py          # Configurações
+├── tests/
+│   └── test_extractor.py    # Teste do parser
+├── logs/
+│   └── app.log              # Log de execuções
+├── .env                     # Credenciais (NÃO committar)
+├── requirements.txt         # Dependências Python
+└── README.md
+```
 
 ---
 
-## ✅ Critérios de Sucesso
+## 📝 Formato do Ticket (Maily)
 
-- [x] Automatizar 100% das alterações
-- [x] Tempo < 3 segundos por alteração
-- [x] Taxa sucesso > 99%
-- [x] Rastreabilidade completa
+A automação busca tickets **abertos** com a palavra **"alteração"** no título ou corpo.
+
+**Exemplo esperado:**
+```
+Subject: Alteração de Pedido #PED-999
+Body:
+Cliente: João Silva
+Item: SKU-001
+Quantidade: 5
+Preço: R$ 100,00
+Motivo: Cliente pediu para aumentar quantidade
+```
+
+A automação extrai:
+- ✅ pedido_id: PED-999
+- ✅ cliente: João Silva  
+- ✅ item: SKU-001
+- ✅ quantidade: 5
+- ✅ preco: 100.00
+
+---
+
+## 📊 Logs
+
+Cada execução gera logs detalhados em `logs/app.log`:
+
+```
+[2026-12-09 08:00:00] INFO - ============================================================
+[2026-12-09 08:00:00] INFO - ⏰ EXECUTANDO AUTOMAÇÃO
+[2026-12-09 08:00:00] INFO - Encontrados 2 tickets com alteração
+[2026-12-09 08:00:05] INFO - ✅ Ticket TKT-001 processado com sucesso!
+[2026-12-09 08:00:10] INFO - ❌ Ticket TKT-002 falhou na validação
+[2026-12-09 08:00:10] INFO - 📊 RESUMO: 1 sucesso, 1 erro
+```
+
+---
+
+## 🛠️ Tecnologias
+
+- **Python 3.9+**
+- **APScheduler** - Scheduler de tarefas
+- **Requests** - HTTP client
+- **python-dotenv** - Variáveis de ambiente
+
+---
+
+## ✅ Checklist
+
+- [x] Código implementado e testado
+- [x] Scheduler configurável (hora/timezone)
+- [x] Parser de dados robusto (regex)
+- [x] Validação de dados obrigatórios
 - [x] Logging detalhado
+- [x] Tratamento de erros e retries
+- [x] Pronto para produção
+
+**Próximo:** Adicionar credenciais reais no `.env` e rodar!
 
 ---
 
-## 📞 Dúvidas?
-
-Consulte a documentação ou abra uma issue no repositório.
-
----
-
-## 📋 Checklist de Implementação
-
-- [ ] APIs confirmadas (endpoints, autenticação)
-- [ ] Ambiente de desenvolvimento setup
-- [ ] Extração de dados implementada
-- [ ] Validação de dados implementada
-- [ ] Integração com APIs completa
-- [ ] Logging configurado
-- [ ] Testes unitários passando
-- [ ] Testes de integração OK
-- [ ] Deploy em staging
-- [ ] Deploy em produção
-- [ ] Monitoramento ativo
-
----
-
-**Última atualização:** 27 de Novembro de 2024
+**Última atualização:** 09 de Dezembro de 2026
